@@ -586,7 +586,6 @@ mixedml_training_loop <- function(
   #
   eastop_gain <- mixedml_controls$earlystopping_controls$min_mse_gain
   eastop_patience <- mixedml_controls$earlystopping_controls$patience
-  # loglik_prev <- -Inf
   eastop_mse <- Inf
   eastop_loglik <- -Inf
   tol <- 1e-6
@@ -612,6 +611,12 @@ mixedml_training_loop <- function(
   n_na_full <- .check_na_combinaison(data_train, fixed_spec, random_spec, target_name)
   backup <- tempfile(fileext = ".Rds")
   do_val <- !is.null(data_val)
+
+  #remove random effects
+  random_model <- try(.fit_random_hlme(random_model, data_rand), silent = FALSE)
+  pred_rand <- try(
+    .predict_random_hlme(random_model, data_rand, mixedml_controls$all_info_hlme_prediction), silent = FALSE
+  )
 
   # convergence loop ----
   while (TRUE) {
@@ -645,7 +650,7 @@ mixedml_training_loop <- function(
     # print(head(pred_fixed))
 
     # =========================================================
-    # MODE 1 : MixedML classique
+    # MODE 1 : MixedML classic
     # =========================================================
     if (!fixed_model$return_individual){
       # fitting random effects -----
@@ -686,13 +691,6 @@ mixedml_training_loop <- function(
       loglik_train <- random_model$loglik
       message(sprintf("\tloglik-train = %.4g", loglik_train))
       loglik_train_list <- c(loglik_train_list, loglik_train)
-
-      # ## convergence test ---
-      # if (abs(loglik_train - loglik_prev) < tol) {
-      #   message("Convergence reached (loglik train)")
-      #   break()
-      # }
-      # loglik_prev <- loglik_train
 
       # val residuals/mse and loglik ----
       if (do_val) {

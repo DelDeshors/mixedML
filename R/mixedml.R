@@ -612,11 +612,11 @@ mixedml_training_loop <- function(
   backup <- tempfile(fileext = ".Rds")
   do_val <- !is.null(data_val)
 
-  #remove random effects
-  random_model <- try(.fit_random_hlme(random_model, data_rand), silent = FALSE)
-  pred_rand <- try(
-    .predict_random_hlme(random_model, data_rand, mixedml_controls$all_info_hlme_prediction), silent = FALSE
-  )
+  # #remove random effects
+  # random_model <- try(.fit_random_hlme(random_model, data_rand), silent = FALSE)
+  # pred_rand <- try(
+  #   .predict_random_hlme(random_model, data_rand, mixedml_controls$all_info_hlme_prediction), silent = FALSE
+  # )
 
   # convergence loop ----
   while (TRUE) {

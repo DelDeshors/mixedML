@@ -9,6 +9,7 @@ reservoir_mixedml(
   random_spec,
   data,
   data_val = NULL,
+  pred_rand,
   subject,
   time,
   mixedml_controls = mixedml_ctrls(),

@@ -547,6 +547,7 @@ mixedml_training_loop <- function(
   random_spec,
   data,
   data_val,
+  pred_rand,
   subject,
   time,
   mixedml_controls,
@@ -596,7 +597,7 @@ mixedml_training_loop <- function(
   data_fixed <- data_train
   data_rand <- data_train
   data_val_rand <- data_val
-  pred_rand <- rep(0, nrow(data_train))
+
   istep <- 1
   mse_train_list <- c()
   mse_val <- NULL
@@ -612,11 +613,6 @@ mixedml_training_loop <- function(
   backup <- tempfile(fileext = ".Rds")
   do_val <- !is.null(data_val)
 
-  # #remove random effects
-  # random_model <- try(.fit_random_hlme(random_model, data_rand), silent = FALSE)
-  # pred_rand <- try(
-  #   .predict_random_hlme(random_model, data_rand, mixedml_controls$all_info_hlme_prediction), silent = FALSE
-  # )
 
   # convergence loop ----
   while (TRUE) {
@@ -738,6 +734,7 @@ mixedml_training_loop <- function(
         best_random_model <- random_model
         # saving for fine tuning
         best_data_rand <- data_rand
+        best_pred_rand <- pred_rand
       }
 
       ##  stagnation test on MSE ----
@@ -808,9 +805,11 @@ mixedml_training_loop <- function(
   if (!file.exists(backup)) {
     stop("The model could not be trained or could not predict at all!")
   }
+
   #
   best_model <- load_mixedml(backup)
   best_model <- .update_model_snapshot_lists(best_model, .get_model_snapshot())
+
   # final model with saved convergence criteria ----
   message("Final convergence of HLME with strict convergence criterions.")
   fine_tune <- try(.fine_tune(best_model$random_model, best_data_rand, hlme_controls_final))
@@ -824,9 +823,10 @@ mixedml_training_loop <- function(
     best_model$random_model <- .fine_tune(best_model$random_model, best_data_rand, hlme_controls_final)
   }
   .check_convergence_hlme(best_model$random_model)
+  best_model$best_pred_rand <- best_pred_rand
   # NOTE: after updating the random model, the stored MSE/loglik could also be updated
   # It is likely a matter 0.01% difference but it could confuse the user (it confused me!)
   # This should not be done before a refactoring to isolate the fixed>residual>random operation in a specific function
-  #
+
   return(best_model)
 }
